@@ -22,7 +22,7 @@ class Reader {
 
 public:
   Reader() = default;
-  explicit Reader(uint32_t id) : stream(id) {}
+  explicit Reader(ReadStream stream) : stream(std::move(stream)) {}
   explicit Reader(std::string content) : buffer(std::move(content)), end(buffer.size()) {}
 
   uint32_t size() { return stream ? stream->get_size() : buffer.size(); }

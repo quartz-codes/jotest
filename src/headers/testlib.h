@@ -27,7 +27,6 @@
 #include "testlib/numbers.h"
 #include "testlib/text.h"
 
-
 #undef __testlib_readMany
 #undef FMT_TO_RESULT
 
@@ -40,18 +39,24 @@ void registerTestlibCmd(int argc, char *argv[]) {
     checker.setTestset(getTestset().c_str());
   checker.setGroup(getGroup().c_str());
 
-  // JOT supplies the three streams directly, without filesystem arguments.
-  inf.init(0, _input);
-  ouf.init(1, _output);
+  auto streams = jotest::get_checker_read_stream(argc, argv);
+  inf.init(jotest::Reader(std::move(streams.in)), _input);
+  ouf.init(jotest::Reader(std::move(streams.out)), _output);
   ouf.skipBom();
-  ans.init(2, _answer);
+  ans.init(jotest::Reader(std::move(streams.ans)), _answer);
 }
 
-// Legacy positional file/report names have no meaning on the JOT backend.
-void registerTestlib(int argc = 0, ...) {
-  if (argc != 0 && (argc < 3 || argc > 5))
+template <typename... Args> void registerTestlib(int argc = 0, Args... args) {
+  if ((argc != 0 && (argc < 3 || argc > 5)) ||
+      static_cast<size_t>(argc) != sizeof...(args))
     quit(_fail, "Expected input, output and answer file names");
-  registerTestlibCmd(0, nullptr);
+
+  // Legacy argc counts only positional arguments, not argv[0].
+  std::string arguments[] = {"checker", std::string(args)...};
+  char *argv[sizeof...(args) + 2] = {};
+  for (size_t i = 0; i < sizeof...(args) + 1; ++i)
+    argv[i] = arguments[i].data();
+  registerTestlibCmd(argc + 1, argv);
 }
 
 #endif

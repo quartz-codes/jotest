@@ -73,7 +73,7 @@ private:
   uint32_t id;
 
 public:
-  ReadStream(uint32_t id) : id(id) {}
+  explicit ReadStream(uint32_t id) : id(id) {}
 
   uint32_t read(void *ptr, uint32_t size) {
     return checker_read(this->id, ptr, size);
@@ -83,6 +83,19 @@ public:
   }
   uint32_t get_size() { return checker_get_size(this->id); }
 };
+
+struct CheckerReadStreams {
+  ReadStream in;
+  ReadStream out;
+  ReadStream ans;
+};
+
+inline CheckerReadStreams get_checker_read_stream(int /*argc*/,
+                                                  char * /*argv*/[]) {
+  // JOT_checker_v1 uses fixed stream IDs and does not need command-line
+  // arguments.
+  return {ReadStream(0), ReadStream(1), ReadStream(2)};
+}
 } // namespace jotest
 
 namespace jotest {
@@ -99,7 +112,7 @@ class Reader {
 
 public:
   Reader() = default;
-  explicit Reader(uint32_t id) : stream(id) {}
+  explicit Reader(ReadStream stream) : stream(std::move(stream)) {}
   explicit Reader(std::string content) : buffer(std::move(content)), end(buffer.size()) {}
 
   uint32_t size() { return stream ? stream->get_size() : buffer.size(); }
@@ -1057,8 +1070,7 @@ struct InStream {
     /* Wrap std::string with InStream. */
     InStream(const InStream &baseStream, std::string content);
 
-    void init(uint32_t id, TMode type);
-    void init(int id) { init(id, static_cast<TMode>(id)); }
+    void init(jotest::Reader source, TMode type);
 
 private:
     jotest::Reader reader;
@@ -1430,10 +1442,10 @@ InStream::InStream(const InStream &baseStream, std::string content) : InStream()
     name = "based on " + baseStream.name;
 }
 
-void InStream::init(uint32_t id, TMode type) {
+void InStream::init(jotest::Reader source, TMode type) {
     mode = type;
     name = type == _input ? "input" : type == _answer ? "answer" : "output";
-    reader = jotest::Reader(id);
+    reader = std::move(source);
     opened = true;
     auto size = reader.size();
     if (size > maxFileSize)
@@ -2820,7 +2832,6 @@ InStream::readLines(int size, const std::string &ptrn, const std::string &variab
     __testlib_readMany(readLines, readString(p, variablesName), std::string, false)
 }
 
-
 #undef __testlib_readMany
 #undef FMT_TO_RESULT
 
@@ -2833,18 +2844,24 @@ void registerTestlibCmd(int argc, char *argv[]) {
     checker.setTestset(getTestset().c_str());
   checker.setGroup(getGroup().c_str());
 
-  // JOT supplies the three streams directly, without filesystem arguments.
-  inf.init(0, _input);
-  ouf.init(1, _output);
+  auto streams = jotest::get_checker_read_stream(argc, argv);
+  inf.init(jotest::Reader(std::move(streams.in)), _input);
+  ouf.init(jotest::Reader(std::move(streams.out)), _output);
   ouf.skipBom();
-  ans.init(2, _answer);
+  ans.init(jotest::Reader(std::move(streams.ans)), _answer);
 }
 
-// Legacy positional file/report names have no meaning on the JOT backend.
-void registerTestlib(int argc = 0, ...) {
-  if (argc != 0 && (argc < 3 || argc > 5))
+template <typename... Args> void registerTestlib(int argc = 0, Args... args) {
+  if ((argc != 0 && (argc < 3 || argc > 5)) ||
+      static_cast<size_t>(argc) != sizeof...(args))
     quit(_fail, "Expected input, output and answer file names");
-  registerTestlibCmd(0, nullptr);
+
+  // Legacy argc counts only positional arguments, not argv[0].
+  std::string arguments[] = {"checker", std::string(args)...};
+  char *argv[sizeof...(args) + 2] = {};
+  for (size_t i = 0; i < sizeof...(args) + 1; ++i)
+    argv[i] = arguments[i].data();
+  registerTestlibCmd(argc + 1, argv);
 }
 
 #endif

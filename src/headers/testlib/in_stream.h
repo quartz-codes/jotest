@@ -16,8 +16,7 @@ struct InStream {
     /* Wrap std::string with InStream. */
     InStream(const InStream &baseStream, std::string content);
 
-    void init(uint32_t id, TMode type);
-    void init(int id) { init(id, static_cast<TMode>(id)); }
+    void init(jotest::Reader source, TMode type);
 
 private:
     jotest::Reader reader;
@@ -389,10 +388,10 @@ InStream::InStream(const InStream &baseStream, std::string content) : InStream()
     name = "based on " + baseStream.name;
 }
 
-void InStream::init(uint32_t id, TMode type) {
+void InStream::init(jotest::Reader source, TMode type) {
     mode = type;
     name = type == _input ? "input" : type == _answer ? "answer" : "output";
-    reader = jotest::Reader(id);
+    reader = std::move(source);
     opened = true;
     auto size = reader.size();
     if (size > maxFileSize)

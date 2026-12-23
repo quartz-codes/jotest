@@ -3,6 +3,8 @@ name = "jotest"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"
+license = "Apache-2.0 AND LicenseRef-Testlib"
+license-files = ["LICENSE", "LICENSE-TESTLIB"]
 authors = [
     { name = "Donghyun Lee", email = "ldhhello@naver.com" }
 ]

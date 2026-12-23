@@ -22,3 +22,10 @@ uv run test
 ```
 
 For now, test is not implemented so you cannot run test.
+
+# License
+
+JOTEST's original code is licensed under the [Apache License 2.0](LICENSE).
+Portions derived from [testlib](https://github.com/MikeMirzayanov/testlib),
+including those in the generated header and WASM examples, remain subject
+to the [original testlib license](LICENSE-TESTLIB).

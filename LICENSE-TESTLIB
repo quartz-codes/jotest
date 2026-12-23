@@ -1,0 +1,17 @@
+LicenseRef-Testlib
+
+JOTEST includes portions of testlib by Mike Mirzayanov
+(https://github.com/MikeMirzayanov/testlib). These portions have been
+modified for JOTEST as a checker-only port with JOT streams and verdicts.
+
+Copyright (c) 2005-2026
+Mike Mirzayanov
+
+This material is provided "as is", with absolutely no warranty expressed
+or implied. Any use is at your own risk.
+
+Permission to use or copy this software for any purpose is hereby granted
+without fee, provided the above notices are retained on all copies.
+Permission to modify the code and to distribute modified code is granted,
+provided the above notices are retained, and a notice that the code was
+modified is included with the above copyright notice.

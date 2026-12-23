@@ -1,3 +1,9 @@
+# JOTEST
+
+JOTEST is checker library for JOT (Judge Operation Toolkit) and quartz-codes.
+Its API is designed to be compatible with [testlib](https://github.com/MikeMirzayanov/testlib)
+and easily be ported to other platforms.
+
 # How to build
 
 Before building, set the `CLANGPP_PATH` environment variable to a WASI-capable `clang++` executable.
